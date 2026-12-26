@@ -129,13 +129,14 @@ const HARD={
 for(const k in WORDS){WORDS[k]=WORDS[k].split('|');HARD[k]=HARD[k].split('|')}
 const pick=c=>S.level==='easy'?WORDS[c]||[]:S.level==='mixed'?[...(WORDS[c]||[]),...(HARD[c]||[])]:HARD[c]||[];
 const $=i=>document.getElementById(i),KEY='hot-spud-1';
-let S={names:['Team 1','Team 2'],score:[0,0],goal:7,len:45,cats:Object.keys(WORDS),mine:true,own:'',used:[],known:8,vol:100,level:'hard'};
+let S={names:['Team 1','Team 2'],score:[0,0],goal:7,len:45,cats:Object.keys(WORDS),mine:true,own:'',used:[],game:null,known:8,vol:100,level:'hard'};
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.names)S={...S,...o}}catch{}
+S.game=S.game||[...S.used];
 // Saved games list only the categories that existed then, so switch on any added since.
 {const all=Object.keys(WORDS);S.cats=[...S.cats,...all.slice(S.known).filter(c=>!S.cats.includes(c))];S.known=all.length}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 // phase: idle, play, pause, buzz (round over, awaiting a point), won
-let phase='idle',word='',timer=0,elapsed=0,last=0,total=60,cuts=[],lastTap=-1e9,lock=null,ac=null,master=null;
+let phase=Math.max(...S.score)>=S.goal?'won':'idle',word='',timer=0,elapsed=0,last=0,total=60,cuts=[],lastTap=-1e9,lock=null,ac=null,master=null;
 
 function audio(){
   try{
@@ -165,11 +166,14 @@ const ownWords=()=>S.own.split('\n').map(s=>s.trim()).filter(Boolean);
 function deal(){
   let all=S.cats.flatMap(pick);if(S.mine)all=all.concat(ownWords());
   if(!all.length)all=Object.keys(WORDS).flatMap(pick);
-  let left=all.filter(w=>!S.used.includes(w));
-  if(!left.length){ // every word has been played: bring back the oldest half, so recent ones stay out
-    const a=new Set(all),old=S.used.filter(w=>a.has(w));left=old.slice(0,Math.ceil(old.length/2));
-    const back=new Set(left);S.used=S.used.filter(w=>!back.has(w))}
-  word=left[Math.random()*left.length|0];S.used.push(word);save();
+  // S.used is every word played, oldest first. S.game is the words of this game, which stay out until someone wins.
+  const used=new Set(S.used),game=new Set(S.game),half=l=>l.slice(0,Math.ceil(l.length/2));
+  let left=all.filter(w=>!used.has(w)&&!game.has(w));
+  const played=()=>{const a=new Set(all);return S.used.filter(w=>a.has(w))};
+  if(!left.length)left=half(played().filter(w=>!game.has(w)));
+  if(!left.length)left=S.cats.flatMap(c=>[...(WORDS[c]||[]),...(HARD[c]||[])]).filter(w=>!game.has(w)); // list used up mid-game: borrow the other difficulty
+  if(!left.length)left=half(played());
+  word=left[Math.random()*left.length|0];S.used=S.used.filter(w=>w!==word);S.used.push(word);S.game=S.game.filter(w=>w!==word);S.game.push(word);save();
 }
 function say(t,note=''){
   const w=$('word'),m=$('mouth');w.textContent=t;$('note').textContent=note;
@@ -241,7 +245,7 @@ $('next').onclick=()=>{
   audio();const t=performance.now();if(t-lastTap<350)return;lastTap=t; // ignores double taps, and stray taps just after the buzzer
   if(phase==='play'){deal();show();buzz(20)}
   else if(phase==='pause')run();
-  else if(phase==='won'){S.score=[0,0];phase='idle';save();show()}
+  else if(phase==='won'){S.score=[0,0];S.game=[];phase='idle';save();show()}
   else start();
 };
 $('stop').onclick=()=>{if(phase==='play')pause();else if(phase==='pause'){phase='idle';show()}else{$('catD').showModal()}};
@@ -265,7 +269,7 @@ $('vol').oninput=e=>{S.vol=+e.target.value;audio();volume();save()};
 $('vol').onchange=()=>{if(phase!=='play')beep(784)};
 $('level').value=S.level;$('level').onchange=e=>{S.level=e.target.value;save()};
 $('test').onclick=()=>{audio();[0,.3,.6].forEach(t=>beep(784,t))};
-$('reset').onclick=()=>{S.score=[0,0];phase='idle';save();$('setD').close()};
+$('reset').onclick=()=>{S.score=[0,0];S.game=[];phase='idle';save();$('setD').close()};
 addEventListener('resize',show);
 document.fonts?.ready.then(show);show();
 }
