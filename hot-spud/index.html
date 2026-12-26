@@ -18,7 +18,7 @@ button{cursor:pointer}
 :focus-visible{outline:4px solid #ffd84a;outline-offset:2px}
 button:disabled{opacity:.45;cursor:default}
 header{display:flex;align-items:center;justify-content:space-between;gap:8px}
-h1{font-size:32px}
+h1{font-size:min(32px,8vw);white-space:nowrap}#helpBtn{white-space:nowrap}
 .teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .team{display:flex;align-items:center;gap:4px;background:#0004;border-radius:18px;padding:6px}
 .team button:first-child{flex:1;display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:start;overflow-wrap:anywhere;line-height:1.15}
@@ -87,6 +87,7 @@ dialog label{display:block;font-weight:700}
 <li>When they get it, tap Next and pass the phone to the other team. Quick!</li>
 <li>The dial around the spud runs down and the beeps speed up. If you're holding the phone at the buzzer, the other team gets the point.</li>
 <li>That team can also take one guess at the word on screen for a bonus point.</li></ol>
+<p>Too tough or too easy? Change the difficulty in Settings.</p>
 <p>Stuck? Agree on a house rule for skipping. No sound? Turn up the volume here and on your phone, and turn off silent mode.</p>
 <button class="close">Got it</button></dialog>
 
@@ -95,8 +96,9 @@ dialog label{display:block;font-weight:700}
 <button class="close">Done</button></dialog>
 
 <dialog id="setD"><h2>Settings</h2><div class="two">
-<label>Team on the left<input id="n0" maxlength="14"></label><label>Team on the right<input id="n1" maxlength="14"></label>
-<label>Round length<select id="len"><option value="30">Short, 30–45 sec</option><option value="45">Normal, 45–75 sec</option><option value="75">Long, 75–110 sec</option></select></label>
+<label>Left team<input id="n0" maxlength="14"></label><label>Right team<input id="n1" maxlength="14"></label>
+<label style="grid-column:1/-1">Difficulty<select id="level"><option value="easy">Easy words</option><option value="mixed">Easy and hard words</option><option value="hard">Hard words, less time</option></select></label>
+<label>Round length<select id="len"><option value="30">Short</option><option value="45">Normal</option><option value="75">Long</option></select></label>
 <label>Points to win<select id="goal"><option>5</option><option>7</option><option>10</option><option>15</option></select></label></div>
 <button class="quiet" id="test">Test the sound</button><button class="quiet" id="reset">New game, scores to zero</button>
 <button class="close">Done</button></dialog>
@@ -112,9 +114,20 @@ const WORDS={
 "People and jobs":"magician|lifeguard|astronaut|mother-in-law|plumber|tooth fairy|class clown|pirate|firefighter|librarian|identical twins|ventriloquist|weather forecaster|cowboy|dentist|best man|detective|substitute teacher|crossing guard|mermaid|taxi driver|neighbor|wizard|flight attendant|bodyguard|couch potato|grandpa|zookeeper|tour guide|movie star|knight in armor|mad scientist|roommate|judge|stunt double|toddler|ghost|vampire|beekeeper|mail carrier|bride|clown|stand-up comedian|teacher's pet|night owl|chef|ninja|photographer|spy|farmer|secret admirer|third wheel|boss|caveman|veterinarian",
 "Sayings":"piece of cake|break the ice|spill the beans|raining cats and dogs|cold feet|under the weather|hit the road|couch surfing|butterflies in your stomach|once in a blue moon|let the cat out of the bag|break a leg|pull my leg|the early bird gets the worm|when pigs fly|cry wolf|on thin ice|bite your tongue|green thumb|elephant in the room|cut corners|hold your horses|beat around the bush|sleep on it|sweet tooth|barking up the wrong tree|wild goose chase|in hot water|over the moon|call it a day|last straw|better late than never|costs an arm and a leg|cat got your tongue|bad hair day|two peas in a pod|kill two birds with one stone|the grass is always greener|on cloud nine|a taste of your own medicine|long story short|red-handed|jump the gun|off the hook|down to earth|chip on your shoulder|face the music|out of the blue|back to square one|speak of the devil|heart of gold|fish out of water|the whole nine yards|wing it"
 };
-for(const k in WORDS)WORDS[k]=WORDS[k].split('|');
+const HARD={
+"Food and drink":"acquired taste|expiration date|aftertaste|gluten|appetizer|food coma|portion control|al dente|leavening|carbonation|marinade|caffeine withdrawal|garnish|umami|cholesterol|condiment|fermentation|potluck|palate cleanser|lactose intolerant|comfort food|second helping|rationing|culinary school|preservatives|reservation|shelf life|sommelier|calorie|vegan|food critic|sourdough starter|cross-contamination|tablespoon|crumbs",
+"Animals and nature":"camouflage|food chain|gravity|photosynthesis|extinction|instinct|migration|erosion|nocturnal|evaporation|ecosystem|metamorphosis|scavenger|humidity|equator|symbiosis|venom|static electricity|drought|domesticated|horizon|solar eclipse|biodegradable|invasive species|pollination|cold-blooded|carnivore|sediment|magnetic field|wind chill|evolution|echo|pedigree|decomposition|continental drift",
+"Around the house":"mortgage|clutter|insulation|thermostat|heirloom|feng shui|water pressure|warranty|circuit breaker|curb appeal|mildew|fine print|foundation|eviction|blueprint|renovation|open floor plan|squeaky hinge|assembly required|homeowners association|property line|draft|security deposit|hand-me-downs|symmetry|crawl space|utility bill|caulk|fixer-upper|landlord|clearance sale|antique|housewarming|fire hazard|storage unit",
+"Things people do":"compromise|overthink|hesitate|plagiarize|negotiate|exaggerate|hold a grudge|improvise|multitask|jump to conclusions|reminisce|delegate|second-guess|sabotage|people-watch|play devil's advocate|bluff|hallucinate|retaliate|empathize|commute|name-drop|people-please|embezzle|conform|assume|meditate|filibuster|intervene|hoard|double-check|fidget|rationalize|give an ultimatum|backpedal",
+"Places and travel":"embassy|time zone|purgatory|layover|the Bermuda Triangle|black hole|international waters|border|witness stand|culture shock|Silicon Valley|ghost town|infinity|customs|itinerary|crime scene|no man's land|tourist trap|Antarctica|panic room|carry-on limit|black market|exchange rate|scenic route|suburbs|language barrier|wormhole|monastery|catacombs|peninsula|dead end|think tank|staycation|green room|blind spot",
+"Sports and games":"momentum|sportsmanship|stalemate|home field advantage|handicap|sudden death|beginner's luck|probability|underdog|muscle memory|false start|draft pick|endurance|adrenaline|unsportsmanlike conduct|strategy|wild card|rivalry|technicality|sore loser|disqualified|photo finish|loophole|house rules|bandwagon fan|losing streak|triathlon|benchmark|free agent|salary cap|house edge|rain delay|moral victory|reflexes|forfeit",
+"People and jobs":"hypocrite|pessimist|whistleblower|middleman|scapegoat|acquaintance|perfectionist|entrepreneur|anonymous donor|auctioneer|imposter|philosopher|understudy|lobbyist|nemesis|introvert|ghostwriter|innocent bystander|micromanager|hypochondriac|next of kin|con artist|executor|diplomat|skeptic|taxidermist|martyr|minimalist|narrator|conspiracy theorist|actuary|bounty hunter|consultant|freeloader|optimist",
+"Sayings":"the benefit of the doubt|a blessing in disguise|ignorance is bliss|poetic justice|the lesser of two evils|catch-22|the point of no return|history repeats itself|déjà vu|guilty pleasure|mind over matter|the calm before the storm|double-edged sword|curiosity killed the cat|the devil is in the details|read between the lines|too many cooks in the kitchen|hindsight is twenty-twenty|the exception to the rule|food for thought|a slippery slope|quality over quantity|diminishing returns|self-fulfilling prophecy|the tip of the iceberg|necessary evil|play it by ear|the path of least resistance|no pain, no gain|par for the course|take it with a grain of salt|the bigger picture|burn bridges|method to the madness|a vicious cycle"
+};
+for(const k in WORDS){WORDS[k]=WORDS[k].split('|');HARD[k]=HARD[k].split('|')}
+const pick=c=>S.level==='easy'?WORDS[c]||[]:S.level==='mixed'?[...(WORDS[c]||[]),...(HARD[c]||[])]:HARD[c]||[];
 const $=i=>document.getElementById(i),KEY='hot-spud-1';
-let S={names:['Team 1','Team 2'],score:[0,0],goal:7,len:45,cats:Object.keys(WORDS),mine:true,own:'',used:[],vol:100};
+let S={names:['Team 1','Team 2'],score:[0,0],goal:7,len:45,cats:Object.keys(WORDS),mine:true,own:'',used:[],vol:100,level:'hard'};
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.names)S={...S,...o}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 // phase: idle, play, pause, buzz (round over, awaiting a point), won
@@ -146,8 +159,8 @@ async function awake(on){try{if(on)lock=await navigator.wakeLock.request('screen
 
 const ownWords=()=>S.own.split('\n').map(s=>s.trim()).filter(Boolean);
 function deal(){
-  let all=S.cats.flatMap(c=>WORDS[c]||[]);if(S.mine)all=all.concat(ownWords());
-  if(!all.length)all=Object.values(WORDS).flat();
+  let all=S.cats.flatMap(pick);if(S.mine)all=all.concat(ownWords());
+  if(!all.length)all=Object.keys(WORDS).flatMap(pick);
   let left=all.filter(w=>!S.used.includes(w));
   if(!left.length){const a=new Set(all);S.used=S.used.filter(w=>!a.has(w));left=all.filter(w=>w!==word);if(!left.length)left=all}
   word=left[Math.random()*left.length|0];S.used.push(word);save();
@@ -173,7 +186,7 @@ function show(){
   $('stop').textContent=live?'Pause':phase==='pause'?'End round':'Categories';
   $('setBtn').disabled=$('helpBtn').disabled=live||phase==='pause';
   if(!live&&phase!=='buzz')document.body.dataset.heat=0;
-  if(phase==='idle')say('Ready?',`First to ${S.goal} wins`);
+  if(phase==='idle')say('Ready?',`${{easy:'Easy',mixed:'Mixed',hard:'Hard'}[S.level]} words, first to ${S.goal} wins`);
   if(phase==='play')say(word);
   if(phase==='pause')say('Paused','The word is hidden');
   if(phase==='buzz')say(word,'Time’s up! Tap the team that wasn’t holding me.');
@@ -196,7 +209,7 @@ function dial(){
 function spin(){dial();if(phase==='play')requestAnimationFrame(spin)}
 function start(){
   const r={30:[30,45],45:[45,75],75:[75,110]}[S.len]||[45,75];
-  total=r[0]+Math.random()*(r[1]-r[0]);
+  total=(r[0]+Math.random()*(r[1]-r[0]))*(S.level==='hard'?.75:1);
   cuts=[.38,.67,.87].map(c=>c+(Math.random()-.5)*.1);
   elapsed=0;deal();run();
 }
@@ -244,6 +257,7 @@ for(const k of ['len','goal']){$(k).value=S[k];$(k).onchange=e=>{S[k]=+e.target.
 $('vol').value=S.vol;volume();
 $('vol').oninput=e=>{S.vol=+e.target.value;audio();volume();save()};
 $('vol').onchange=()=>{if(phase!=='play')beep(784)};
+$('level').value=S.level;$('level').onchange=e=>{S.level=e.target.value;save()};
 $('test').onclick=()=>{audio();[0,.3,.6].forEach(t=>beep(784,t))};
 $('reset').onclick=()=>{S.score=[0,0];phase='idle';save();$('setD').close()};
 addEventListener('resize',show);
