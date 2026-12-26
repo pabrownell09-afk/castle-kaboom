@@ -50,8 +50,11 @@ dialog label{display:block;font-weight:700}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .close{width:100%;margin-top:18px;background:var(--red);color:#fff}
 .quiet{background:none;border:2px solid var(--ink);width:100%;margin-top:14px}
-@media(max-height:640px){#next{min-height:80px;font-size:32px}#spud{min-height:250px}}
+@media(max-height:740px){main{gap:8px;padding-bottom:12px}#next{min-height:80px;font-size:32px}#spud{min-height:230px}.row{margin-top:6px}}
 @media(prefers-reduced-motion:reduce){*,body{animation:none!important;transition:none!important}#spud.beep{transform:none}}
+#volRow{display:flex;align-items:center;gap:12px;background:#0004;border-radius:18px;padding:0 14px;font-weight:700}
+#vol{flex:1;min-height:48px;padding:0;background:none;accent-color:#ffd84a;cursor:pointer}
+#volNum{width:3.2em;text-align:end}
 </style></head><body>
 <main>
 <header><h1>Hot Spud</h1><button id="helpBtn">How to play</button></header>
@@ -72,6 +75,7 @@ dialog label{display:block;font-weight:700}
 </div>
 <button id="next">Start</button>
 <div class="row"><button id="stop">Categories</button><button id="setBtn">Settings</button></div>
+<label id="volRow">Volume<input type="range" id="vol" min="0" max="100" step="5"><span id="volNum"></span></label>
 </main>
 
 <dialog id="help"><h2>How to play</h2><ol>
@@ -81,7 +85,7 @@ dialog label{display:block;font-weight:700}
 <li>When they get it, tap Next and pass the phone to the other team. Quick!</li>
 <li>The beeps speed up. If you're holding the phone at the buzzer, the other team gets the point.</li>
 <li>That team can also take one guess at the word on screen for a bonus point.</li></ol>
-<p>Stuck? Agree on a house rule for skipping. No sound? Turn up the volume and turn off silent mode.</p>
+<p>Stuck? Agree on a house rule for skipping. No sound? Turn up the volume here and on your phone, and turn off silent mode.</p>
 <button class="close">Got it</button></dialog>
 
 <dialog id="catD"><h2>Categories</h2><div id="cats"></div>
@@ -108,25 +112,31 @@ const WORDS={
 };
 for(const k in WORDS)WORDS[k]=WORDS[k].split('|');
 const $=i=>document.getElementById(i),KEY='hot-spud-1';
-let S={names:['Team 1','Team 2'],score:[0,0],goal:7,len:45,cats:Object.keys(WORDS),mine:true,own:'',used:[]};
+let S={names:['Team 1','Team 2'],score:[0,0],goal:7,len:45,cats:Object.keys(WORDS),mine:true,own:'',used:[],vol:80};
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.names)S={...S,...o}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 // phase: idle, play, pause, buzz (round over, awaiting a point), won
-let phase='idle',word='',timer=0,elapsed=0,last=0,total=60,cuts=[],lastTap=0,lock=null,ac=null;
+let phase='idle',word='',timer=0,elapsed=0,last=0,total=60,cuts=[],lastTap=0,lock=null,ac=null,master=null;
 
 function audio(){
   try{
     if(navigator.audioSession)navigator.audioSession.type='playback';
-    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(!ac){
+      ac=new (window.AudioContext||window.webkitAudioContext)();
+      master=ac.createGain();const c=ac.createDynamicsCompressor(); // the compressor keeps loud settings from crackling
+      c.threshold.value=-8;c.ratio.value=16;c.attack.value=.002;c.release.value=.08;
+      master.connect(c).connect(ac.destination);volume();
+    }
     if(ac.state!=='running')ac.resume().catch(()=>{});
   }catch{}
 }
+function volume(){if(master)master.gain.value=(S.vol/100)**2*3.4;$('volNum').textContent=S.vol?S.vol+'%':'Off'}
 function tone(f,d,type='square',v=.22,at=0,to=f){
   if(!ac)return;
   const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();
   o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.linearRampToValueAtTime(to,t+d);
   g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,t+d*.8);g.gain.linearRampToValueAtTime(0,t+d);
-  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);
+  o.connect(g).connect(master);o.start(t);o.stop(t+d);
 }
 const buzz=p=>{try{navigator.vibrate?.(p)}catch{}};
 async function awake(on){try{if(on)lock=await navigator.wakeLock.request('screen');else{await lock?.release();lock=null}}catch{}}
@@ -186,7 +196,7 @@ function tick(){
   if(elapsed>=total)return boom();
   const h=cuts.filter(c=>elapsed/total>c).length;
   document.body.dataset.heat=h;
-  tone([620,700,800,920][h],.07);
+  tone([1240,1400,1600,1840][h],.09,'square',.3);
   $('spud').classList.add('beep');setTimeout(()=>$('spud').classList.remove('beep'),70);
   timer=setTimeout(tick,Math.min([900,560,330,170][h],(total-elapsed)*1000+5));
 }
@@ -220,7 +230,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&phase==='p
 $('own').value=S.own;$('own').oninput=e=>{S.own=e.target.value;save()};
 [0,1].forEach(i=>{$('n'+i).value=S.names[i];$('n'+i).oninput=e=>{S.names[i]=e.target.value.trim()||'Team '+(i+1);save()}});
 for(const k of ['len','goal']){$(k).value=S[k];$(k).onchange=e=>{S[k]=+e.target.value;save()}}
-$('test').onclick=()=>{audio();[0,.3,.6].forEach(t=>tone(700,.09,'square',.25,t))};
+$('vol').value=S.vol;volume();
+$('vol').oninput=e=>{S.vol=+e.target.value;audio();volume();save()};
+$('vol').onchange=()=>{if(phase!=='play')tone(1400,.12,'square',.3)};
+$('test').onclick=()=>{audio();[0,.3,.6].forEach(t=>tone(1400,.09,'square',.3,t))};
 $('reset').onclick=()=>{S.score=[0,0];phase='idle';save();$('setD').close()};
 addEventListener('resize',show);
 document.fonts?.ready.then(show);show();
