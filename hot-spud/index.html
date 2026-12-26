@@ -131,7 +131,7 @@ let S={names:['Team 1','Team 2'],score:[0,0],goal:7,len:45,cats:Object.keys(WORD
 try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.names)S={...S,...o}}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 // phase: idle, play, pause, buzz (round over, awaiting a point), won
-let phase='idle',word='',timer=0,elapsed=0,last=0,total=60,cuts=[],lastTap=0,lock=null,ac=null,master=null;
+let phase='idle',word='',timer=0,elapsed=0,last=0,total=60,cuts=[],lastTap=-1e9,lock=null,ac=null,master=null;
 
 function audio(){
   try{
