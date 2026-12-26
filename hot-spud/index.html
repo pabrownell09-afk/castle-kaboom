@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Hot Spud</title>
+<meta name="claude:search" content="Hot Spud is a pass-the-phone party word game for two teams. Describe the word in the potato's mouth without saying it, tap Next, and pass the phone while the beeps speed up. Whoever is holding it at the buzzer loses the round; first team to seven wins. A cartoon potato heats up from teal to red. Also known as a hot potato word guessing or charades-style game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chango&family=Rubik:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light;--ink:#2c1608;--cream:#fff6df;--red:#d3222a;--bg:#0d5c63}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:#fff;font:500 16px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip;transition:background .5s;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+body[data-heat="1"]{--bg:#74386a}body[data-heat="2"]{--bg:#ab3f17}body[data-heat="3"]{--bg:#a30f28}
+[hidden]{display:none!important}
+main{max-width:520px;min-height:100%;margin:auto;padding:12px 16px 20px;display:flex;flex-direction:column;gap:10px}
+h1,h2,#next,.num,#word{font-family:Chango,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,select,textarea{font:700 16px Rubik,system-ui,sans-serif;color:var(--ink);border:0;border-radius:14px;min-height:44px;padding:8px 14px;background:var(--cream)}
+button{cursor:pointer}
+:focus-visible{outline:4px solid #ffd84a;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font-size:32px}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.team{display:flex;align-items:center;gap:4px;background:#0004;border-radius:18px;padding:6px}
+.team button:first-child{flex:1;display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:start;overflow-wrap:anywhere;line-height:1.15}
+.num{font-size:30px}
+.team .minus{background:none;color:#fff;font-size:24px;padding:0;width:44px}
+.ask .team button:first-child:not(:disabled){background:#ffd84a;animation:nudge .6s infinite alternate}
+@keyframes nudge{to{transform:translateY(-4px)}}
+#spud{position:relative;flex:1;display:grid;min-height:310px;max-height:560px}
+#spud svg{position:absolute;inset:0;width:100%;height:100%}
+#mouth{position:absolute;left:11%;right:11%;top:44%;height:35%;background:var(--cream);color:var(--ink);border:6px solid var(--ink);border-radius:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px 12px;overflow:hidden}
+#word{font-size:40px;max-width:100%}
+#note{margin:6px 0 0;font-size:15px}#note:empty{display:none}
+#spud.beep{transform:scale(1.025)}
+#spud.boom{animation:shake .09s 14 alternate}
+@keyframes shake{from{transform:translateX(-9px) rotate(-2deg)}to{transform:translateX(9px) rotate(2deg)}}
+.sweat,.angry{display:none}[data-heat="2"] .sweat,[data-heat="3"] .sweat,[data-heat="3"] .angry{display:inline}
+#next{background:var(--red);color:#fff;font-size:40px;min-height:112px;border-radius:56px;border:5px solid var(--cream);box-shadow:0 8px 0 #0006}
+#next:active{transform:translateY(6px);box-shadow:0 2px 0 #0006}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+dialog{border:0;border-radius:24px;background:var(--cream);color:var(--ink);width:min(480px,calc(100% - 24px));max-height:calc(100% - 24px);padding:20px;overflow:auto}
+dialog::backdrop{background:#000a}
+dialog h2{font-size:26px;margin-bottom:12px}dialog h3{margin:18px 0 6px;font-size:17px}
+dialog p,dialog ol{margin:6px 0}dialog ol{padding-left:22px}
+dialog input:not([type=checkbox]),dialog select,dialog textarea{width:100%;background:#fff;border:2px solid var(--ink)}
+dialog label{display:block;font-weight:700}
+#cats{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
+#cats label{display:flex;gap:8px;align-items:center;min-height:44px;line-height:1.15}
+#cats input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--red)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.close{width:100%;margin-top:18px;background:var(--red);color:#fff}
+.quiet{background:none;border:2px solid var(--ink);width:100%;margin-top:14px}
+@media(max-height:640px){#next{min-height:80px;font-size:32px}#spud{min-height:250px}}
+@media(prefers-reduced-motion:reduce){*,body{animation:none!important;transition:none!important}#spud.beep{transform:none}}
+</style></head><body>
+<main>
+<header><h1>Hot Spud</h1><button id="helpBtn">How to play</button></header>
+<div class="teams" id="teams"></div>
+<div id="spud">
+<svg viewBox="0 0 400 440" preserveAspectRatio="none" aria-hidden="true">
+<defs><clipPath id="c"><path id="p" d="M205 34C300 22 378 88 388 196C398 312 345 424 214 428C84 434 8 350 12 224C15 118 92 46 205 34Z"/></clipPath></defs>
+<path d="M190 42C188 18 160 6 138 10C146 34 166 44 190 42ZM196 42C202 10 236 -2 262 6C254 32 226 46 196 42Z" fill="#7dbb42"/>
+<use href="#p" fill="#e8a545"/>
+<g clip-path="url(#c)"><path d="M400 90C370 300 290 390 40 400L60 460H420Z" fill="#c67d2b"/><path d="M60 170C76 110 116 76 170 64" stroke="#ffd58a" stroke-width="14" stroke-linecap="round" fill="none"/>
+<g fill="#a8621d"><ellipse cx="52" cy="248" rx="9" ry="6"/><ellipse cx="340" cy="150" rx="10" ry="6"/><ellipse cx="120" cy="390" rx="11" ry="6"/><ellipse cx="282" cy="386" rx="12" ry="7"/><ellipse cx="240" cy="66" rx="8" ry="5"/></g></g>
+<g fill="#fff"><ellipse cx="146" cy="136" rx="33" ry="37"/><ellipse cx="250" cy="136" rx="33" ry="37"/></g>
+<g fill="#2c1608"><circle cx="154" cy="144" r="16"/><circle cx="242" cy="144" r="16"/></g><g fill="#fff"><circle cx="160" cy="137" r="5"/><circle cx="248" cy="137" r="5"/></g>
+<g class="angry" stroke="#2c1608" stroke-width="11" stroke-linecap="round"><path d="M108 88L176 112M290 88L222 112"/></g>
+<g class="sweat" fill="#9fe3ff"><path d="M322 84C338 108 340 126 324 128C308 126 308 108 322 84ZM76 120C90 142 92 158 77 160C62 158 63 142 76 120Z"/></g>
+</svg>
+<div id="mouth"><div id="word" aria-live="polite"></div><p id="note"></p></div>
+</div>
+<button id="next">Start</button>
+<div class="row"><button id="stop">Categories</button><button id="setBtn">Settings</button></div>
+</main>
+
+<dialog id="help"><h2>How to play</h2><ol>
+<li>Split into two teams and sit in a circle, alternating teams.</li>
+<li>Tap Start. Get your team to say the word in the spud's mouth. Gestures are fine.</li>
+<li>Don't say any part of the word, spell it, give its first letter or say what it rhymes with.</li>
+<li>When they get it, tap Next and pass the phone to the other team. Quick!</li>
+<li>The beeps speed up. If you're holding the phone at the buzzer, the other team gets the point.</li>
+<li>That team can also take one guess at the word on screen for a bonus point.</li></ol>
+<p>Stuck? Agree on a house rule for skipping. No sound? Turn up the volume and turn off silent mode.</p>
+<button class="close">Got it</button></dialog>
+
+<dialog id="catD"><h2>Categories</h2><div id="cats"></div>
+<h3><label for="own">Your own words, one per line</label></h3><textarea id="own" rows="4" placeholder="Family names, inside jokes…"></textarea>
+<button class="close">Done</button></dialog>
+
+<dialog id="setD"><h2>Settings</h2><div class="two">
+<label>Team on the left<input id="n0" maxlength="14"></label><label>Team on the right<input id="n1" maxlength="14"></label>
+<label>Round length<select id="len"><option value="30">Short, 30–45 sec</option><option value="45">Normal, 45–75 sec</option><option value="75">Long, 75–110 sec</option></select></label>
+<label>Points to win<select id="goal"><option>5</option><option>7</option><option>10</option><option>15</option></select></label></div>
+<button class="quiet" id="test">Test the sound</button><button class="quiet" id="reset">New game, scores to zero</button>
+<button class="close">Done</button></dialog>
+<script>
+{
+const WORDS={
+"Food and drink":"pancakes|peanut butter|hot sauce|birthday cake|french fries|popcorn|ice cream cone|scrambled eggs|garlic bread|orange juice|leftovers|cotton candy|grilled cheese|watermelon|spaghetti|chicken nuggets|sour cream|iced coffee|corn on the cob|marshmallow|mashed potatoes|fortune cookie|apple pie|pickle|sushi|taco|lemonade|avocado|breakfast in bed|onion rings|maple syrup|hot chocolate|bubble gum|brain freeze|food truck|baked beans|whipped cream|meatball|gravy|trail mix|root beer|cinnamon roll|lobster|salad dressing|waffle|jelly beans|free samples|doggy bag|deviled eggs|blueberry muffin|stuffing|chopsticks|smoothie|pizza crust|secret recipe",
+"Animals and nature":"penguin|thunderstorm|rattlesnake|goldfish|rainbow|volcano|kangaroo|spider web|full moon|polar bear|waterfall|hedgehog|guard dog|quicksand|butterfly|shooting star|octopus|skunk|cactus|earthquake|giraffe|quack|poison ivy|sunflower|beaver dam|snowflake|vampire bat|jellyfish|desert island|woodpecker|hibernate|mosquito bite|pine cone|flamingo|high tide|bald eagle|tumbleweed|litter box|squirrel|hurricane|chameleon|bird's nest|seahorse|acorn|sloth|coral reef|lightning bug|raccoon|sunrise|porcupine|four-leaf clover|ant hill|fossil|muddy puddle|rooster",
+"Around the house":"remote control|junk drawer|laundry basket|light switch|toothbrush|vacuum cleaner|front porch|pillowcase|ceiling fan|garage door|can opener|bathtub|smoke alarm|bunk bed|welcome mat|dishwasher|flashlight|shower curtain|couch cushion|alarm clock|duct tape|extension cord|lawn mower|picture frame|rocking chair|toilet paper|step ladder|spare key|coat hanger|doorbell|houseplant|mailbox|night light|paper towels|dust bunny|bean bag chair|fireplace|sewing machine|trash can|ironing board|lost sock|teapot|candle|screwdriver|sticky note|medicine cabinet|curtains|leaky faucet|tool box|ice cube tray|fly swatter|attic|scissors|mousetrap",
+"Things people do":"sneeze|parallel park|sleepwalk|high five|hold your breath|blow out candles|snore|take a selfie|tie your shoes|whisper|babysit|hitchhike|tell a joke|wink|apologize|do a cartwheel|ride a roller coaster|pull an all-nighter|lose your keys|belly flop|karaoke|wrap a present|procrastinate|make the bed|juggle|propose|stub your toe|hiccup|change a diaper|build a sandcastle|gossip|play hide and seek|walk the dog|shovel snow|daydream|eavesdrop|jaywalk|arm wrestle|thumb wrestle|tiptoe|photobomb|cut in line|pack a suitcase|recycle|get a haircut|hit snooze|window shop|floss|moonwalk|whistle|borrow a pencil|roast marshmallows|yawn|skip a rock",
+"Places and travel":"airport security|Paris|haunted house|beach towel|New York City|motel|passport|gas station|the North Pole|traffic jam|Hawaii|amusement park|library|subway|Egypt|window seat|dentist's office|camping trip|bowling alley|the moon|road trip|elevator|Italy|cruise ship|farmers market|Las Vegas|waiting room|jet lag|Australia|treehouse|car wash|the Grand Canyon|lighthouse|parking garage|Texas|souvenir|zoo|barber shop|water park|toll booth|Japan|speed bump|hospital|movie theater|rest stop|Alaska|castle|drive-through|space station|lost luggage|museum|London|hot air balloon|roundabout|school cafeteria",
+"Sports and games":"slam dunk|home run|musical chairs|referee|tug of war|penalty kick|hula hoop|checkmate|touchdown|trampoline|dodgeball|hole in one|jump rope|gold medal|water balloon|ping pong|tie game|surfing|cheerleader|marathon|scavenger hunt|halftime show|rock paper scissors|figure skating|locker room|bull's-eye|snowball fight|foul ball|board game|skateboard|sack race|poker face|personal trainer|scoreboard|overtime|bowling shoes|tic-tac-toe|pillow fight|goalie|mini golf|leapfrog|push-ups|mascot|jigsaw puzzle|instant replay|kickboxing|boxing gloves|treadmill|badminton|relay race|crossword|arcade|deck of cards|bench warmer",
+"People and jobs":"magician|lifeguard|astronaut|mother-in-law|plumber|tooth fairy|class clown|pirate|firefighter|librarian|identical twins|ventriloquist|weather forecaster|cowboy|dentist|best man|detective|substitute teacher|crossing guard|mermaid|taxi driver|neighbor|wizard|flight attendant|bodyguard|couch potato|grandpa|zookeeper|tour guide|movie star|knight in armor|mad scientist|roommate|judge|stunt double|toddler|ghost|vampire|beekeeper|mail carrier|bride|clown|stand-up comedian|teacher's pet|night owl|chef|ninja|photographer|spy|farmer|secret admirer|third wheel|boss|caveman|veterinarian",
+"Sayings":"piece of cake|break the ice|spill the beans|raining cats and dogs|cold feet|under the weather|hit the road|couch surfing|butterflies in your stomach|once in a blue moon|let the cat out of the bag|break a leg|pull my leg|the early bird gets the worm|when pigs fly|cry wolf|on thin ice|bite your tongue|green thumb|elephant in the room|cut corners|hold your horses|beat around the bush|sleep on it|sweet tooth|barking up the wrong tree|wild goose chase|in hot water|over the moon|call it a day|last straw|better late than never|costs an arm and a leg|cat got your tongue|bad hair day|two peas in a pod|kill two birds with one stone|the grass is always greener|on cloud nine|a taste of your own medicine|long story short|red-handed|jump the gun|off the hook|down to earth|chip on your shoulder|face the music|out of the blue|back to square one|speak of the devil|heart of gold|fish out of water|the whole nine yards|wing it"
+};
+for(const k in WORDS)WORDS[k]=WORDS[k].split('|');
+const $=i=>document.getElementById(i),KEY='hot-spud-1';
+let S={names:['Team 1','Team 2'],score:[0,0],goal:7,len:45,cats:Object.keys(WORDS),mine:true,own:'',used:[]};
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.names)S={...S,...o}}catch{}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+// phase: idle, play, pause, buzz (round over, awaiting a point), won
+let phase='idle',word='',timer=0,elapsed=0,last=0,total=60,cuts=[],lastTap=0,lock=null,ac=null;
+
+function audio(){
+  try{
+    if(navigator.audioSession)navigator.audioSession.type='playback';
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state!=='running')ac.resume().catch(()=>{});
+  }catch{}
+}
+function tone(f,d,type='square',v=.22,at=0,to=f){
+  if(!ac)return;
+  const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.linearRampToValueAtTime(to,t+d);
+  g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,t+d*.8);g.gain.linearRampToValueAtTime(0,t+d);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d);
+}
+const buzz=p=>{try{navigator.vibrate?.(p)}catch{}};
+async function awake(on){try{if(on)lock=await navigator.wakeLock.request('screen');else{await lock?.release();lock=null}}catch{}}
+
+const ownWords=()=>S.own.split('\n').map(s=>s.trim()).filter(Boolean);
+function deal(){
+  let all=S.cats.flatMap(c=>WORDS[c]||[]);if(S.mine)all=all.concat(ownWords());
+  if(!all.length)all=Object.values(WORDS).flat();
+  let left=all.filter(w=>!S.used.includes(w));
+  if(!left.length){const a=new Set(all);S.used=S.used.filter(w=>!a.has(w));left=all.filter(w=>w!==word);if(!left.length)left=all}
+  word=left[Math.random()*left.length|0];S.used.push(word);save();
+}
+function say(t,note=''){
+  const w=$('word'),m=$('mouth');w.textContent=t;$('note').textContent=note;
+  let s=54;do{w.style.fontSize=s+'px';s-=2}while(s>16&&(w.scrollWidth>w.clientWidth+1||w.offsetWidth>m.clientWidth-24||m.scrollHeight>m.clientHeight+1||w.offsetHeight+$('note').offsetHeight>m.clientHeight-18));
+}
+function teams(){
+  $('teams').className='teams'+(phase==='buzz'?' ask':'');
+  const busy=phase==='play'||phase==='pause';
+  $('teams').replaceChildren(...[0,1].map(i=>{
+    const d=document.createElement('div'),b=document.createElement('button'),m=document.createElement('button'),n=document.createElement('span'),s=document.createElement('span');
+    d.className='team';n.textContent=S.names[i];s.textContent=S.score[i];s.className='num';b.append(n,s);
+    b.setAttribute('aria-label',`Add a point to ${S.names[i]}, now ${S.score[i]}`);b.onclick=()=>point(i,1);b.disabled=busy||phase==='won';
+    m.className='minus';m.textContent='−';m.setAttribute('aria-label',`Take a point from ${S.names[i]}`);m.onclick=()=>point(i,-1);m.disabled=busy||!S.score[i];
+    d.append(b,m);return d}));
+}
+function show(){
+  teams();
+  const live=phase==='play';
+  $('next').textContent={idle:'Start',play:'Next',pause:'Resume',buzz:'Next round',won:'New game'}[phase];
+  $('stop').textContent=live?'Pause':phase==='pause'?'End round':'Categories';
+  $('setBtn').disabled=$('helpBtn').disabled=live||phase==='pause';
+  if(!live&&phase!=='buzz')document.body.dataset.heat=0;
+  if(phase==='idle')say('Ready?',`First to ${S.goal} wins`);
+  if(phase==='play')say(word);
+  if(phase==='pause')say('Paused','The word is hidden');
+  if(phase==='buzz')say(word,'Time’s up! Tap the team that wasn’t holding me.');
+  if(phase==='won')say(S.names[S.score[0]>S.score[1]?0:1]+' wins!',`${Math.max(...S.score)} to ${Math.min(...S.score)}`);
+}
+function point(i,n){
+  audio();S.score[i]=Math.max(0,S.score[i]+n);save();
+  if(n>0)tone(660,.1,'triangle',.4),tone(990,.18,'triangle',.4,.1);
+  if(S.score[i]>=S.goal&&n>0){phase='won';[523,659,784,1047].forEach((f,k)=>tone(f,.2,'triangle',.4,.25+k*.15));show();return}
+  if(phase==='won')phase='idle';
+  if(phase==='buzz'){teams();say(word,'Bonus: one guess at this word for one more point.')}else show();
+}
+function start(){
+  const r={30:[30,45],45:[45,75],75:[75,110]}[S.len]||[45,75];
+  total=r[0]+Math.random()*(r[1]-r[0]);
+  cuts=[.38,.67,.87].map(c=>c+(Math.random()-.5)*.1);
+  elapsed=0;deal();run();
+}
+function run(){phase='play';show();awake(true);last=performance.now();tick()}
+function tick(){
+  clearTimeout(timer);
+  const now=performance.now();elapsed+=(now-last)/1000;last=now;
+  if(elapsed>=total)return boom();
+  const h=cuts.filter(c=>elapsed/total>c).length;
+  document.body.dataset.heat=h;
+  tone([620,700,800,920][h],.07);
+  $('spud').classList.add('beep');setTimeout(()=>$('spud').classList.remove('beep'),70);
+  timer=setTimeout(tick,Math.min([900,560,330,170][h],(total-elapsed)*1000+5));
+}
+function boom(){
+  phase='buzz';lastTap=performance.now()+900;awake(false);document.body.dataset.heat=3;
+  tone(170,1.3,'sawtooth',.4,0,90);tone(176,1.3,'square',.25,0,84);buzz([500,80,500]);
+  const s=$('spud');s.classList.remove('beep','boom');void s.offsetWidth;s.classList.add('boom');show();
+}
+function pause(){clearTimeout(timer);elapsed+=(performance.now()-last)/1000;phase='pause';awake(false);show()}
+
+$('next').onclick=()=>{
+  audio();const t=performance.now();if(t-lastTap<350)return;lastTap=t; // ignores double taps, and stray taps just after the buzzer
+  if(phase==='play'){deal();show();buzz(20)}
+  else if(phase==='pause')run();
+  else if(phase==='won'){S.score=[0,0];phase='idle';save();show()}
+  else start();
+};
+$('stop').onclick=()=>{if(phase==='play')pause();else if(phase==='pause'){phase='idle';show()}else{$('catD').showModal()}};
+$('helpBtn').onclick=()=>$('help').showModal();
+$('setBtn').onclick=()=>$('setD').showModal();
+document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+document.querySelectorAll('dialog').forEach(d=>d.onclose=show);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&phase==='play')pause()});
+
+[...Object.keys(WORDS),'Your own words'].forEach((c,i)=>{
+  const l=document.createElement('label'),b=document.createElement('input'),own=i===Object.keys(WORDS).length;
+  b.type='checkbox';b.id='cat'+i;b.checked=own?S.mine:S.cats.includes(c);
+  b.onchange=()=>{if(own)S.mine=b.checked;else S.cats=b.checked?[...S.cats,c]:S.cats.filter(x=>x!==c);save()};
+  l.append(b,c);$('cats').append(l);
+});
+$('own').value=S.own;$('own').oninput=e=>{S.own=e.target.value;save()};
+[0,1].forEach(i=>{$('n'+i).value=S.names[i];$('n'+i).oninput=e=>{S.names[i]=e.target.value.trim()||'Team '+(i+1);save()}});
+for(const k of ['len','goal']){$(k).value=S[k];$(k).onchange=e=>{S[k]=+e.target.value;save()}}
+$('test').onclick=()=>{audio();[0,.3,.6].forEach(t=>tone(700,.09,'square',.25,t))};
+$('reset').onclick=()=>{S.score=[0,0];phase='idle';save();$('setD').close()};
+addEventListener('resize',show);
+document.fonts?.ready.then(show);show();
+}
+</script></body></html>
