@@ -97,7 +97,7 @@ dialog label{display:block;font-weight:700}
 
 <dialog id="setD"><h2>Settings</h2><div class="two">
 <label>Left team<input id="n0" maxlength="14"></label><label>Right team<input id="n1" maxlength="14"></label>
-<label style="grid-column:1/-1">Difficulty<select id="level"><option value="easy">Easy words</option><option value="mixed">Easy and hard words</option><option value="hard">Hard words, less time</option></select></label>
+<label style="grid-column:1/-1">Difficulty<select id="level"><option value="easy">Easy</option><option value="mixed">Mixed</option><option value="hard">Hard</option></select></label>
 <label>Round length<select id="len"><option value="30">Short</option><option value="45">Normal</option><option value="75">Long</option></select></label>
 <label>Points to win<select id="goal"><option>5</option><option>7</option><option>10</option><option>15</option></select></label></div>
 <button class="quiet" id="test">Test the sound</button><button class="quiet" id="reset">New game, scores to zero</button>
@@ -209,7 +209,7 @@ function dial(){
 function spin(){dial();if(phase==='play')requestAnimationFrame(spin)}
 function start(){
   const r={30:[30,45],45:[45,75],75:[75,110]}[S.len]||[45,75];
-  total=(r[0]+Math.random()*(r[1]-r[0]))*(S.level==='hard'?.75:1);
+  total=r[0]+Math.random()*(r[1]-r[0]);
   cuts=[.38,.67,.87].map(c=>c+(Math.random()-.5)*.1);
   elapsed=0;deal();run();
 }
